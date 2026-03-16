@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>虚假新闻检测系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            padding: 20px;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .input-group label {
+            font-weight: bold;
+            color: #555;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        .detect-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .detect-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .clear-btn {
+            background: #f0f0f0;
+            color: #666;
+        }
+        
+        .clear-btn:hover {
+            background: #e0e0e0;
+        }
+        
+        .result-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .result-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .prediction {
+            font-size: 1.5rem;
+            font-weight: bold;
+            padding: 8px 20px;
+            border-radius: 25px;
+        }
+        
+        .prediction.real {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .prediction.fake {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .confidence {
+            font-size: 1.2rem;
+            color: #666;
+        }
+        
+        .probability-bar {
+            margin: 20px 0;
+        }
+        
+        .probability-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        .bar-container {
+            height: 20px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .bar {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 1s ease-in-out;
+        }
+        
+        .bar-real {
+            background: linear-gradient(90deg, #28a745, #20c997);
+        }
+        
+        .bar-fake {
+            background: linear-gradient(90deg, #dc3545, #fd7e14);
+        }
+        
+        .features {
+            margin-top: 20px;
+        }
+        
+        .features h3 {
+            margin-bottom: 15px;
+            color: #555;
+        }
+        
+        .feature-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .feature-tag {
+            padding: 6px 12px;
+            background: #e9ecef;
+            border-radius: 15px;
+            font-size: 14px;
+            color: #495057;
+        }
+        
+        .feature-tag.positive {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .feature-tag.negative {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .model-info {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .info-item {
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .info-label {
+            font-size: 12px;
+            color: #6c757d;
+            margin-bottom: 5px;
+        }
+        
+        .info-value {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            color: #dc3545;
+            background: #f8d7da;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .examples {
+            margin-top: 20px;
+        }
+        
+        .example-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .example-btn {
+            padding: 8px 16px;
+            background: #e9ecef;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .example-btn:hover {
+            background: #dee2e6;
+        }
+        
+        .example-btn.real {
+            background: #d4edda;
+        }
+        
+        .example-btn.fake {
+            background: #f8d7da;
+        }
+        
+        footer {
+            text-align: center;
+            color: white;
+            margin-top: 40px;
+            padding: 20px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📰 虚假新闻检测系统</h1>
+            <p>基于机器学习的智能新闻真实性检测平台</p>
+            <p>作者：徐浩楠 | 学号：2200340238</p>
+            <p style="margin-top: 10px; font-size: 0.9rem; background: rgba(255,255,255,0.2); padding: 5px 10px; border-radius: 5px;">
+                🚀 系统已启动 | 访问地址: http://localhost:8080
+            </p>
+        </div>
+        
+        <div class="main-content">
+            <div class="card">
+                <h2>🔍 新闻检测</h2>
+                <div class="input-section">
+                    <div class="input-group">
+                        <label for="newsText">输入新闻内容：</label>
+                        <textarea id="newsText" placeholder="请输入要检测的新闻内容..."></textarea>
+                    </div>
+                    
+                    <div class="examples">
+                        <p>示例新闻：</p>
+                        <div class="example-buttons">
+                            <button class="example-btn real" onclick="loadExample('real1')">真实新闻示例1</button>
+                            <button class="example-btn fake" onclick="loadExample('fake1')">虚假新闻示例1</button>
+                            <button class="example-btn real" onclick="loadExample('real2')">真实新闻示例2</button>
+                            <button class="example-btn fake" onclick="loadExample('fake2')">虚假新闻示例2</button>
+                        </div>
+                    </div>
+                    
+                    <div class="buttons">
+                        <button class="detect-btn" onclick="detectNews()">开始检测</button>
+                        <button class="clear-btn" onclick="clearText()">清空内容</button>
+                    </div>
+                </div>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>正在分析新闻内容...</p>
+                </div>
+                
+                <div class="error" id="error"></div>
+            </div>
+            
+            <div class="card">
+                <h2>📊 检测结果</h2>
+                <div class="result-section">
+                    <div class="result-card" id="resultCard" style="display: none;">
+                        <div class="result-header">
+                            <div class="prediction" id="prediction">真实新闻</div>
+                            <div class="confidence" id="confidence">置信度: 95.5%</div>
+                        </div>
+                        
+                        <div class="probability-bar">
+                            <div class="probability-label">
+                                <span>真实新闻概率</span>
+                                <span id="realProb">95.5%</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar bar-real" id="realBar" style="width: 95.5%"></div>
+                            </div>
+                            
+                            <div class="probability-label" style="margin-top: 15px;">
+                                <span>虚假新闻概率</span>
+                                <span id="fakeProb">4.5%</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar bar-fake" id="fakeBar" style="width: 4.5%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="features">
+                            <h3>🔑 关键特征</h3>
+                            <div class="feature-list" id="featureList">
+                                <!-- 特征标签将通过JavaScript动态生成 -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="noResult" style="text-align: center; padding: 40px; color: #666;">
+                        <p>👆 请在左侧输入新闻内容并点击"开始检测"</p>
+                        <p>系统将分析新闻的真实性并显示详细结果</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="model-info">
+            <h2>ℹ️ 模型信息</h2>
+            <div class="info-grid" id="modelInfo">
+                <!-- 模型信息将通过JavaScript动态加载 -->
+            </div>
+        </div>
+        
+        <footer>
+            <p>虚假新闻检测系统 © 2026 | 毕业设计项目 | 基于机器学习和深度学习技术</p>
+            <p>准确率: 95.5% | 训练数据: 1000条 | 最后更新: <span id="updateTime">2026-03-16</span></p>
+        </footer>
+    </div>
+    
+    <script>
+        // 示例新闻
+        const examples = {
+            real1: "央行宣布降准0.5个百分点，释放长期资金约1万亿元，支持实体经济发展。",
+            fake1: "震惊！某病毒变异后致死率100%，全球即将爆发大疫情，专家紧急呼吁！",
+            real2: "国家统计局数据显示，一季度GDP同比增长4.5%，经济运行总体平稳。",
+            fake2: "内部消息：股市将迎来超级牛市，上证指数将突破10000点，赶紧买入！"
+        };
+        
+        // 加载示例
+        function loadExample(type) {
+            document.getElementById('newsText').value = examples[type];
+        }
+        
+        // 清空文本
+        function clearText() {
+            document.getElementById('newsText').value = '';
+            document.getElementById('error').style.display = 'none';
+        }
+        
+        // 检测新闻
+        async function detectNews() {
+            const text = document.getElementById('newsText').value.trim();
+            if (!text) {
+                showError('请输入新闻内容');
+                return;
+            }
+            
+            // 显示加载动画
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('error').style.display = 'none';
+            
+            try {
+                const response = await fetch('/detect', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ text: text })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    displayResult(result);
+                } else {
+                    showError(result.error || '检测失败');
+                }
+            } catch (error) {
+                showError('网络错误，请稍后重试');
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+        
+        // 显示结果
+        function displayResult(result) {
+            // 显示结果卡片
+            document.getElementById('resultCard').style.display = 'block';
+            document.getElementById('noResult').style.display = 'none';
+            
+            // 更新预测结果
+            const predictionEl = document.getElementById('prediction');
+            predictionEl.textContent = result.prediction;
+            predictionEl.className = 'prediction ' + (result.prediction === '真实新闻' ? 'real' : 'fake');
+            
+            // 更新置信度
+            document.getElementById('confidence').textContent = 
+                `置信度: ${(result.confidence * 100).toFixed(1)}%`;
+            
+            // 更新概率条
+            const realProb = result.probabilities['真实新闻'] * 100;
+            const fakeProb = result.probabilities['虚假新闻'] * 100;
+            
+            document.getElementById('realProb').textContent = `${realProb.toFixed(1)}%`;
+            document.getElementById('fakeProb').textContent = `${fakeProb.toFixed(1)}%`;
+            
+            document.getElementById('realBar').style.width = `${realProb}%`;
+            document.getElementById('fakeBar').style.width = `${fakeProb}%`;
+            
+            // 更新特征列表
+            const featureList = document.getElementById('featureList');
+            featureList.innerHTML = '';
+            
+            if (result.feature_importance && result.feature_importance.length > 0) {
+                result.feature_importance.forEach(feature => {
+                    const tag = document.createElement('div');
+                    tag.className = 'feature-tag ' + (feature.weight > 0 ? 'positive' : 'negative');
+                    tag.textContent = `${feature.feature} (${feature.weight > 0 ? '+' : ''}${feature.weight.toFixed(3)})`;
+                    featureList.appendChild(tag);
+                });
+            } else {
+                featureList.innerHTML = '<p style="color: #666;">特征分析不可用</p>';
+            }
+        }
+        
+        // 显示错误
+        function showError(message) {
+            const errorEl = document.getElementById('error');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+        }
+        
+        // 加载模型信息
+        async function loadModelInfo() {
+            try {
+                const response = await fetch('/model_info');
+                const info = await response.json();
+                
+                if (response.ok) {
+                    const modelInfoEl = document.getElementById('modelInfo');
+                    modelInfoEl.innerHTML = `
+                        <div class="info-item">
+                            <div class="info-label">模型名称</div>
+                            <div class="info-value">${info.model_name}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">训练日期</div>
+                            <div class="info-value">${info.train_date}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">特征提取</div>
+                            <div class="info-value">${info.vectorizer_type}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">特征数量</div>
+                            <div class="info-value">${info.features_count}</div>
+                        </div>
+                    `;
+                    
+                    // 更新页脚时间
+                    document.getElementById('updateTime').textContent = new Date().toLocaleDateString('zh-CN');
+                }
+            } catch (error) {
+                console.error('加载模型信息失败:', error);
+            }
+        }
+        
+        // 页面加载时获取模型信息
+        document.addEventListener('DOMContentLoaded', function() {
+            loadModelInfo();
+            
+            // 设置默认示例
+            document.getElementById('newsText').value = examples.real1;
+        });
+        
+        // 支持回车键检测
+        document.getElementById('newsText').addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                detectNews();
+            }
+        });
+    </script>
+</body>
+</html>
